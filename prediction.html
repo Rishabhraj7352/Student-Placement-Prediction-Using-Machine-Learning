@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlacementAI | Student Prediction</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            background: #0b1220;
+            color: white;
+        }
+
+        .prediction-page {
+            min-height: 100vh;
+            padding: 50px 20px;
+        }
+
+        .prediction-container {
+            max-width: 750px;
+            margin: auto;
+            padding: 35px;
+            background: #17233d;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .prediction-container h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .prediction-container .subtitle {
+            text-align: center;
+            color: #b8c5d9;
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #394d6b;
+            background: #0e1930;
+            color: white;
+            border-radius: 10px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #7c83ff;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 25px;
+            cursor: pointer;
+            border: none;
+        }
+
+        #predictionResult {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 25px;
+            color: #aabaff;
+            text-decoration: none;
+        }
+
+        .result-card {
+            padding: 22px;
+            border-radius: 15px;
+            background: #243758;
+        }
+
+        @media (max-width: 600px) {
+            .prediction-container {
+                padding: 22px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* ===== PREDICTION PAGE UI UPGRADE ===== */
+
+.prediction-page {
+    background:
+        radial-gradient(circle at top, #172c50 0%, #0b1220 55%);
+    min-height: 100vh;
+    padding: 50px 20px;
+}
+
+.prediction-container {
+    max-width: 850px;
+    margin: auto;
+    padding: 40px;
+    background: rgba(19, 29, 49, 0.95);
+    border: 1px solid rgba(96, 165, 250, 0.18);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.prediction-container h1 {
+    color: #f8fafc;
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.prediction-container .subtitle {
+    color: #94a3b8;
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+/* Input fields */
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 14px 16px;
+    background: #0b1426;
+    color: #ffffff;
+    border: 1px solid #293b57;
+    border-radius: 12px;
+    outline: none;
+    transition: 0.3s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.form-group label {
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+/* Predict Button */
+#placementForm button[type="submit"] {
+    width: 100%;
+    margin-top: 25px;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    transition: 0.3s ease;
+}
+
+#placementForm button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .prediction-container {
+        padding: 22px 18px;
+    }
+
+    .prediction-container h1 {
+        font-size: 25px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+    <section class="prediction-page">
+
+        <div class="prediction-container">
+
+            <a href="/" class="back-link">← Back to Home</a>
+
+            <h1>🎓 Student Placement Prediction</h1>
+
+            <p class="subtitle">
+                Enter your details to check your placement prediction.
+            </p>
+
+            <div id="loading">Loading student features...</div>
+
+            <form id="placementForm" style="display:none;">
+                <div class="form-grid" id="featureInputs"></div>
+
+                <button type="submit" class="primary-btn submit-btn">
+                    Predict Placement →
+                </button>
+            </form>
+
+            <div id="predictionResult"></div>
+
+        </div>
+
+    </section>
+
+    <script>
+        // Load model features from Flask
+        async function loadFeatures() {
+
+            const loading = document.getElementById("loading");
+            const form = document.getElementById("placementForm");
+            const featureInputs = document.getElementById("featureInputs");
+
+            try {
+
+                const response = await fetch("/features");
+
+                if (!response.ok) {
+                    throw new Error("Could not load features");
+                }
+            
+                    const data =await response.json();
+                    data.features.forEach(feature => {
+
+                    const group = document.createElement("div");
+                    group.className = "form-group";
+
+                    const label = document.createElement("label");
+                    label.textContent = feature.replace(/_/g, " ");
+
+                    const input = document.createElement("input");
+                    input.type = "number";
+                    input.step = "any";
+                    input.name = feature;
+                    input.required = true;
+                    input.placeholder = "Enter " + feature.replace(/_/g, " ");
+
+                    group.appendChild(label);
+                    group.appendChild(input);
+
+                    featureInputs.appendChild(group);
+
+                });
+
+                loading.style.display = "none";
+                form.style.display = "block";
+
+            } catch (error) {
+
+                loading.innerHTML =
+                    "❌ Unable to load student details. Please check Flask server.";
+
+                console.error(error);
+
+            }
+        }
+
+        // Submit student details
+        document.getElementById("placementForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const resultBox = document.getElementById("predictionResult");
+            resultBox.innerHTML = "⏳ Predicting placement...";
+
+            const formData = new FormData(this);
+            const studentData = {};
+
+            for (const [key, value] of formData.entries()) {
+                studentData[key] = Number(value);
+            }
+
+            try {
+
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        student_data: studentData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Prediction failed");
+                }
+// ===== PLACEMENT READINESS ANALYSIS =====
+
+                const getValue = (key) => Number(studentData[key] || 0);
+
+                const score100 = (key) =>
+                    Math.min(100, Math.max(0, getValue(key)));
+
+                const scale = (key, max) =>
+                    Math.min(100, Math.max(0, (getValue(key) / max) * 100));
+
+                const average = (values) =>
+                    values.reduce((a, b) => a + b, 0) / values.length;
+
+                const academicScore = average([
+                    scale("cgpa", 10),
+                    score100("attendance_percentage"),
+                    Math.max(0, 100 - getValue("backlogs") * 20)
+                ]);
+
+                const technicalScore = average([
+                    score100("coding_score"),
+                    score100("technical_score"),
+                    score100("coding_platform_score")
+                ]);
+
+                const communicationScore = average([
+                    score100("communication_score"),
+                    score100("soft_skills_score"),
+                    score100("mock_interview_score")
+                ]);
+
+                const experienceScore = average([
+                    scale("projects_count", 5),
+                    scale("major_projects", 3),
+                    scale("internships_count", 3),
+                    scale("internship_months", 12),
+                    scale("github_projects", 10),
+                    scale("hackathons_participated", 5),
+                    scale("hackathons_won", 3)
+                ]);
+
+                const professionalScore = average([
+                    score100("resume_score"),
+                    score100("linkedin_score"),
+                    scale("certifications_count", 5),
+                    score100("leadership_score"),
+                    score100("extracurricular_score"),
+                    scale("training_hours", 100)
+                ]);
+
+                const readinessScore = Math.round(average([
+                    academicScore,
+                    technicalScore,
+                    communicationScore,
+                    experienceScore,
+                    professionalScore
+                ]));
+                let readinessLevel = "";
+                let readinessColor = "";
+
+                if (readinessScore >= 80) {
+                     readinessLevel = "Job Ready 🚀";
+                     readinessColor = "#4ade80";
+                 } else if (readinessScore >= 60) {
+                     readinessLevel = "Developing 🌱";
+                     readinessColor = "#fbbf24";
+                 } else {
+                     readinessLevel = "Needs Improvement 📚";
+                     readinessColor = "#f87171";
+                        }
+
+                      const skillScores = {
+                     "Academic Performance": academicScore,
+                      "Technical Skills": technicalScore,
+                     "Communication Skills": communicationScore,
+                      "Experience & Projects": experienceScore,
+                      "Professional Profile": professionalScore
+                      };
+                    // 🎯 Smart Career Recommendation with Match Score
+
+const careerRecommendations = [
+    {
+        title: "Software Developer",
+        description: "Build software applications and strengthen programming, DSA and development skills.",
+        match: Math.round(
+            technicalScore * 0.70 +
+            experienceScore * 0.20 +
+            academicScore * 0.10
+        )
+    },
+    {
+        title: "Data Analyst",
+        description: "Analyze data using Python, SQL, Excel and data visualization tools.",
+        match: Math.round(
+            technicalScore * 0.45 +
+            academicScore * 0.35 +
+            professionalScore * 0.20
+        )
+    },
+    {
+        title: "Business Analyst",
+        description: "Understand business problems, analyze information and communicate insights.",
+        match: Math.round(
+            communicationScore * 0.50 +
+            academicScore * 0.30 +
+            professionalScore * 0.20
+        )
+    },
+    {
+        title: "Web Developer",
+        description: "Create websites and interactive web applications using modern technologies.",
+        match: Math.round(
+            technicalScore * 0.55 +
+            experienceScore * 0.35 +
+            professionalScore * 0.10
+        )
+    }
+];
+
+careerRecommendations.sort((a, b) => b.match - a.match);
+// 🎯 Career-specific skill requirements
+
+const careerSkillMap = {
+    "Software Developer": [
+        "Data Structures & Algorithms",
+        "Java / Python",
+        "Object-Oriented Programming",
+        "SQL & Database",
+        "Git & GitHub"
+    ],
+
+    "Data Analyst": [
+        "Python",
+        "SQL",
+        "Excel",
+        "Data Visualization",
+        "Statistics"
+    ],
+
+    "Business Analyst": [
+        "Communication",
+        "Excel",
+        "SQL",
+        "Business Analysis",
+        "Problem Solving"
+    ],
+
+    "Web Developer": [
+        "HTML & CSS",
+        "JavaScript",
+        "React",
+        "Responsive Design",
+        "Git & GitHub"
+    ]
+};
+
+const topCareer = careerRecommendations[0].title;
+
+const recommendedSkills = careerSkillMap[topCareer] || [];
+    // 📊 Career Skill Gap Analysis
+
+const skillGapList = recommendedSkills.map(skill => {
+    const normalizedSkill = skill.toLowerCase();
+
+    let score = 0;
+
+    if (
+        normalizedSkill.includes("python") ||
+        normalizedSkill.includes("java") ||
+        normalizedSkill.includes("javascript") ||
+        normalizedSkill.includes("react") ||
+        normalizedSkill.includes("html") ||
+        normalizedSkill.includes("sql")
+    ) {
+        score = technicalScore;
+    }
+    else if (
+        normalizedSkill.includes("communication") ||
+        normalizedSkill.includes("business")
+    ) {
+        score = communicationScore;
+    }
+    else if (
+        normalizedSkill.includes("problem solving") ||
+        normalizedSkill.includes("statistics") ||
+        normalizedSkill.includes("data structures")
+    ) {
+        score = academicScore;
+    }
+    else {
+        score = professionalScore;
+    }
+
+    return {
+        skill: skill,
+        score: Math.round(score),
+        status: score >= 70 ? "Strong" : score >= 45 ? "Developing" : "Needs Improvement"
+    };
+});
+// 🚀 Skill Improvement Priority System
+
+const prioritizedSkills = [...skillGapList]
+    .sort((a, b) => a.score - b.score)
+    .map((item, index) => ({
+        ...item,
+        priority: index === 0 ? "High Priority" :
+                  index === 1 ? "Medium Priority" :
+                  "Low Priority"
+    }));
+
+                      // 🎯 Personalized 90-Day Career Roadmap
+
+const weakestSkill = Object.entries(skillScores)
+    .sort((a, b) => a[1] - b[1])[0];
+
+const careerRoadmap = [
+    {
+        phase: "Phase 1",
+        duration: "Days 1–30",
+        title: "Improve Your Weakest Area",
+        tasks: [
+            `Focus on improving ${weakestSkill[0]}`,
+            `Your current ${weakestSkill[0]} score is ${Math.round(weakestSkill[1])}%`,
+            "Practice your weak areas for at least 1 hour daily",
+            "Complete weekly self-assessment tests"
+        ]
+    },
+    {
+        phase: "Phase 2",
+        duration: "Days 31–60",
+        title: `Prepare for ${topCareer}`,
+        tasks: [
+            `Learn skills required for ${topCareer}`,
+            `Build a practical project related to ${topCareer}`,
+            "Practice problem solving and technical questions",
+            "Improve your practical knowledge"
+        ]
+    },
+    {
+        phase: "Phase 3",
+        duration: "Days 61–90",
+        title: "Become Placement Ready",
+        tasks: [
+            `Prepare your resume for ${topCareer} roles`,
+            "Practice mock interviews and HR questions",
+            "Revise your technical and aptitude topics",
+            "Apply for internships and entry-level jobs"
+        ]
+    }
+];
+                 const skillGapAnalysis = Object.entries(skillScores)
+    .map(([skill, score]) => ({
+        skill: skill,
+        currentScore: score,
+        targetScore: 80,
+        gap: Math.max(0, 80 - score)
+    }))
+    .filter(item => item.gap > 0)
+    .sort((a, b) => b.gap - a.gap);  
+   
+
+                const categories = [
+                    { name: "Academic Readiness", score: Math.round(academicScore) },
+                    { name: "Technical Skills", score: Math.round(technicalScore) },
+                    { name: "Communication", score: Math.round(communicationScore) },
+                    { name: "Practical Experience", score: Math.round(experienceScore) },
+                    { name: "Professional Profile", score: Math.round(professionalScore) }
+                ];
+
+                const sortedCategories = [...categories].sort(
+                    (a, b) => b.score - a.score
+                );
+
+                const strongestAreas = sortedCategories.slice(0, 2);
+
+                const weakestAreas = [...categories].sort(
+                    (a, b) => a.score - b.score
+                ).slice(0, 2);
+
+                const recommendations = {
+                    "Academic Readiness":
+                        "Improve CGPA, maintain attendance and clear backlogs.",
+                    "Technical Skills":
+                        "Practice coding regularly and strengthen technical concepts.",
+                    "Communication":
+                        "Practice mock interviews, speaking and communication skills.",
+                    "Practical Experience":
+                        "Build real-world projects and gain internship experience.",
+                    "Professional Profile":
+                        "Improve your resume, LinkedIn profile and professional achievements."
+                };
+                // 🚨 Placement Risk Analysis
+
+const riskScore = Math.round(
+    (weakestAreas[0].score + weakestAreas[1].score) / 2
+);
+
+let placementRisk = "";
+let riskMessage = "";
+let riskColor = "";
+
+if (riskScore < 40) {
+    placementRisk = "High Risk";
+    riskMessage = "You need significant improvement in your weak areas.";
+    riskColor = "#ef4444";
+} else if (riskScore < 65) {
+    placementRisk = "Moderate Risk";
+    riskMessage = "You are progressing, but some skills need improvement.";
+    riskColor = "#f59e0b";
+} else {
+    placementRisk = "Low Risk";
+    riskMessage = "You are performing well in your assessed areas.";
+    riskColor = "#22c55e";
+}
+               resultBox.innerHTML = `
+               <div style="
+    margin-top: 25px;
+    padding: 20px;
+    background: #0b1220;
+    border-radius: 15px;
+    text-align: left;
+">
+    <h3 style="margin-bottom: 20px; color: #ffffff;">
+        📊 Skill-wise Assessment
+    </h3>
+
+    ${Object.entries(skillScores).map(([skill, score]) => `
+        <div style="margin-bottom: 18px;">
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 8px;
+                color: #e2e8f0;
+                font-size: 14px;
+            ">
+                <span>${skill}</span>
+                <strong>${score}%</strong>
+            </div>
+
+            <div style="
+                width: 100%;
+                height: 10px;
+                background: #1e293b;
+                border-radius: 10px;
+                overflow: hidden;
+            ">
+                <div style="
+                    width: ${score}%;
+                    height: 100%;
+                    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+                    border-radius: 10px;
+                "></div>
+            </div>
+        </div>
+    `).join("")}
+</div>
+    <div style="
+        margin-top: 25px;
+        padding: 30px;
+        border-radius: 20px;
+        background: linear-gradient(145deg, #172b46, #101a2c);
+        border: 1px solid rgba(96,165,250,0.25);
+        text-align: center;
+        color: white;
+    ">
+
+        <div style="font-size: 40px; margin-bottom: 15px;">
+            ${Number(result.prediction) === 1 ? '🎉' : '📊'}
+        </div>
+
+        <h2 style="margin-bottom: 18px;">
+            Prediction Result
+        </h2>
+
+        <h1 style="
+            color: ${Number(result.prediction) === 1 ? '#4ade80' : '#f87171'};
+            margin-bottom: 20px;
+        ">
+            ${result.result}
+        </h1>
+
+        <div style="
+            background: #0b1220;
+            padding: 18px;
+            border-radius: 14px;
+            margin: 20px 0;
+        ">
+            <p style="color: #94a3b8; margin-bottom: 8px;">
+                Prediction Confidence
+            </p>
+
+            <h2 style="color: #60a5fa;">
+                ${result.confidence}%
+            </h2>
+        </div>
+<!-- 🚨 Placement Risk Analysis -->
+        <div style="
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            background: #0b1220;
+            border: 1px solid ${riskColor};
+            text-align: left;
+        ">
+            <h3 style="color: ${riskColor}; margin-bottom: 15px;">
+                🚨 Placement Risk Analysis
+            </h3>
+
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            ">
+                <span style="color: #cbd5e1;">
+                    Risk Level
+                </span>
+
+                <strong style="
+                    color: ${riskColor};
+                    padding: 8px 14px;
+                    border-radius: 30px;
+                    background: ${riskColor}22;
+                ">
+                    ${placementRisk}
+                </strong>
+            </div>
+
+            <div style="
+                margin-top: 15px;
+                padding: 12px;
+                background: #17233d;
+                border-radius: 10px;
+                color: #cbd5e1;
+                line-height: 1.6;
+            ">
+                ${riskMessage}
+            </div>
+
+            <p style="
+                color: #94a3b8;
+                margin-top: 12px;
+                font-size: 12px;
+                line-height: 1.6;
+            ">
+                This analysis is based on the student's two weakest
+                assessment areas and is a readiness indicator,
+                not a guaranteed placement outcome.
+            </p>
+        </div>
+        <p style="
+            color: #cbd5e1;
+            line-height: 1.7;
+        ">
+            This prediction is generated using a trained
+            Machine Learning model based on student academic data.
+        </p>
+
+        <button type="button"
+            onclick="document.getElementById('placementForm').reset(); document.getElementById('predictionResult').innerHTML='';"
+            style="
+                margin-top: 20px;
+                padding: 12px 25px;
+                background: #2563eb;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                cursor: pointer;
+                font-weight: bold;
+            ">
+            🔄 Try Again
+        </button>
+        <div style="
+            margin-top: 25px;
+            padding: 22px;
+            background: #0b1220;
+            border-radius: 16px;
+            text-align: left;
+        ">
+            <h2 style="margin-bottom: 8px;">🎯 Placement Readiness</h2>
+
+            <h1 style="font-size: 42px; color: #60a5fa;">
+                ${readinessScore}/100
+            </h1>
+
+            <p style="color: #94a3b8;">
+                Overall student career readiness score
+            </p>
+
+            <div style="
+                width: 100%;
+                height: 10px;
+                background: #25344d;
+                border-radius: 20px;
+                margin-top: 15px;
+                overflow: hidden;
+            ">
+                <div style="
+                    width: ${readinessScore}%;
+                    height: 100%;
+                    background: linear-gradient(90deg, #2563eb, #22c55e);
+                    border-radius: 20px;
+                "></div>
+            </div>
+        </div>
+
+        <div style="
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+            text-align: left;
+        ">
+            <div style="
+                background: #102b27;
+                padding: 18px;
+                border-radius: 14px;
+                border: 1px solid #166534;
+            ">
+                <h3 style="color: #4ade80;">💪 Strongest Areas</h3>
+                ${strongestAreas.map(area => `
+                    <p style="margin-top: 12px;">
+                        ${area.name}
+                        <strong style="float: right;">${area.score}%</strong>
+                    </p>
+                `).join("")}
+            </div>
+
+            <div style="
+                background: #332318;
+                padding: 18px;
+                border-radius: 14px;
+                border: 1px solid #92400e;
+            ">
+                <h3 style="color: #fbbf24;">📈 Needs Improvement</h3>
+                ${weakestAreas.map(area => `
+                    <p style="margin-top: 12px;">
+                        ${area.name}
+                        <strong style="float: right;">${area.score}%</strong>
+                    </p>
+                `).join("")}
+            </div>
+        </div>
+
+        <div style="
+            margin-top: 20px;
+            background: #17233d;
+            padding: 22px;
+            border-radius: 15px;
+            text-align: left;
+        ">
+            <h3 style="color: #60a5fa; margin-bottom: 15px;">
+                🚀 Personalized Improvement Plan
+            </h3>
+
+            ${weakestAreas.map(area => `
+                <div style="
+                    margin-bottom: 15px;
+                    padding: 14px;
+                    background: #0b1220;
+                    border-radius: 10px;
+                ">
+                    <strong>${area.name}</strong>
+                    <p style="
+                        color: #cbd5e1;
+                        margin-top: 8px;
+                        line-height: 1.6;
+                    ">
+                        ${recommendations[area.name]}
+                    </p>
+                </div>
+            `).join("")}
+        </div>
+        <div style="
+    margin-top: 25px;
+    padding: 22px;
+    background: #0b1220;
+    border-radius: 15px;
+    text-align: left;
+">
+<!-- 🎯 Career Recommendation --><div style="
+    margin-top: 25px;
+    padding: 22px;
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    text-align: left;
+">
+    <h3 style="color: #a78bfa; margin-bottom: 18px;">
+        🎯 Recommended Career Paths
+    </h3><div style="
+    padding: 15px;
+    background: #1e293b;
+    border-radius: 12px;
+    margin-bottom: 12px;
+">
+<div style="
+    padding: 22px;
+    margin-bottom: 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #312e81, #1e293b, #0f172a);
+    border: 1px solid #8b5cf6;
+">
+<div id="performanceDashboard" style="
+    margin-bottom: 25px;
+    padding: 24px;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    border: 1px solid #334155;
+    border-radius: 20px;
+">
+    <h2 style="color: #38bdf8; margin-bottom: 8px;">
+        📊 Model Performance Dashboard
+    </h2>
+
+    <p style="color: #94a3b8; margin-bottom: 20px;">
+        Machine Learning Model Evaluation
+    </p>
+
+    <div id="performanceMetrics" style="
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    ">
+        <div style="padding: 16px; background: #1e293b; border-radius: 14px;">
+            <p style="color: #94a3b8;">Accuracy</p>
+            <h2 id="accuracyValue" style="color: #38bdf8;">Loading...</h2>
+        </div>
+
+        <div style="padding: 16px; background: #1e293b; border-radius: 14px;">
+            <p style="color: #94a3b8;">Precision</p>
+            <h2 id="precisionValue" style="color: #a78bfa;">Loading...</h2>
+        </div>
+
+        <div style="padding: 16px; background: #1e293b; border-radius: 14px;">
+            <p style="color: #94a3b8;">Recall</p>
+            <h2 id="recallValue" style="color: #34d399;">Loading...</h2>
+        </div>
+
+        <div style="padding: 16px; background: #1e293b; border-radius: 14px;">
+            <p style="color: #94a3b8;">F1 Score</p>
+            <h2 id="f1Value" style="color: #fbbf24;">Loading...</h2>
+        </div>
+    </div>
+
+    <div style="
+        margin-top: 18px;
+        padding: 18px;
+        background: #1e293b;
+        border-radius: 14px;
+    ">
+        <h3 style="color: white; margin-bottom: 12px;">
+            Confusion Matrix
+        </h3>
+
+        <div id="confusionMatrix" style="color: #cbd5e1;">
+            Loading matrix...
+        </div>
+    </div>
+
+    <p id="performanceStudents" style="
+        color: #94a3b8;
+        margin-top: 15px;
+        font-size: 13px;
+    ">
+        Loading student data...
+    </p>
+</div>
+    <p style="
+        color: #c4b5fd;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 1px;
+    ">
+        AI CAREER ANALYSIS
+    </p>
+
+    <h2 style="
+        color: white;
+        margin: 12px 0;
+    ">
+        🏆 ${careerRecommendations[0].title}
+    </h2>
+
+    <p style="
+        color: #cbd5e1;
+        margin-bottom: 15px;
+    ">
+        Your highest matching career path based on your current skill profile.
+    </p>
+
+    <div style="
+        display: inline-block;
+        padding: 10px 18px;
+        background: #7c3aed;
+        border-radius: 12px;
+        font-size: 20px;
+        font-weight: bold;
+        color: white;
+    ">
+        ${careerRecommendations[0].match}% Career Match
+    </div>
+</div>
+<div style="
+    margin-top: 25px;
+    padding: 20px;
+    background: #111827;
+    border-radius: 16px;
+">
+    <h3 style="color: #38bdf8; margin-bottom: 8px;">
+        🎯 Career Skill Gap Analyzer
+    </h3>
+
+    <p style="color: #94a3b8; font-size: 13px; margin-bottom: 18px;">
+        Skills required for your top career match
+    </p>
+
+    ${skillGapList.map(item => `
+        <div style="
+            margin-bottom: 18px;
+            padding: 14px;
+            background: #1e293b;
+            border-radius: 12px;
+        ">
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+                gap: 8px;
+            ">
+                <strong style="color: white;">
+                    ${item.skill}
+                </strong>
+
+                <span style="
+                    color: ${item.score >= 70 ? '#4ade80' : item.score >= 45 ? '#fbbf24' : '#f87171'};
+                    font-size: 12px;
+                    font-weight: bold;
+                ">
+                    ${item.status}
+                </span>
+            </div>
+
+            <div style="
+                width: 100%;
+                height: 8px;
+                background: #334155;
+                border-radius: 10px;
+                overflow: hidden;
+            ">
+                <div style="
+                    width: ${item.score}%;
+                    height: 100%;
+                    background: ${item.score >= 70 ? '#22c55e' : item.score >= 45 ? '#f59e0b' : '#ef4444'};
+                    border-radius: 10px;
+                "></div>
+            </div>
+
+            <p style="
+                color: #94a3b8;
+                font-size: 12px;
+                margin-top: 6px;
+            ">
+                Skill Score: ${item.score}/100
+            </p>
+        </div>
+    `).join("")}
+</div>
+<div style="
+    margin-top: 25px;
+    padding: 22px;
+    background: #111827;
+    border-radius: 16px;
+    border: 1px solid #334155;
+">
+    <h3 style="color: #f59e0b; margin-bottom: 8px;">
+        🚀 Skill Improvement Priorities
+    </h3>
+
+    <p style="color: #94a3b8; font-size: 13px; margin-bottom: 18px;">
+        Focus on these skills to improve your career readiness.
+    </p>
+
+    ${prioritizedSkills.map(item => `
+        <div style="
+            padding: 15px;
+            background: #1e293b;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        ">
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+            ">
+                <strong style="color: white;">
+                    ${item.skill}
+                </strong>
+
+                <span style="
+                    padding: 5px 10px;
+                    border-radius: 20px;
+                    font-size: 11px;
+                    font-weight: bold;
+                    background: ${item.priority === 'High Priority' ? '#7f1d1d' : item.priority === 'Medium Priority' ? '#78350f' : '#14532d'};
+                    color: ${item.priority === 'High Priority' ? '#fca5a5' : item.priority === 'Medium Priority' ? '#fcd34d' : '#86efac'};
+                ">
+                    ${item.priority}
+                </span>
+            </div>
+
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 8px;">
+                Current Skill Score: ${item.score}/100
+            </p>
+        </div>
+    `).join("")}
+</div>
+   ${careerRecommendations.map((career, index) => `
+    <div style="
+        padding: 18px;
+        background: #1e293b;
+        border-radius: 14px;
+        margin-bottom: 14px;
+        border-left: 4px solid ${index === 0 ? '#f59e0b' : '#8b5cf6'};
+    ">
+
+        ${index === 0 ? `
+            <div style="
+                display: inline-block;
+                background: #f59e0b;
+                color: #111827;
+                padding: 5px 12px;
+                border-radius: 20px;
+                font-size: 11px;
+                font-weight: bold;
+                margin-bottom: 12px;
+            ">
+                🏆 TOP CAREER MATCH
+            </div>
+        ` : ""}
+
+        <div style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        ">
+            <h4 style="color: #a78bfa; margin: 0;">
+                ${career.title}
+            </h4>
+
+            <div style="
+    min-width: 130px;
+    text-align: center;
+">
+    <div style="
+        background: #312e81;
+        color: #c4b5fd;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    ">
+        ${career.match}% Match
+    </div>
+
+    <div style="
+        width: 100%;
+        height: 8px;
+        background: #334155;
+        border-radius: 10px;
+        overflow: hidden;
+    ">
+        <div style="
+            width: ${career.match}%;
+            height: 100%;
+            background: linear-gradient(90deg, #8b5cf6, #22d3ee);
+            border-radius: 10px;
+        "></div>
+    </div>
+</div>
+        </div>
+
+        <p style="
+            color: #cbd5e1;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 10px;
+        ">
+            ${career.description}
+        </p>
+
+    </div>
+`).join("")}
+
+<div style="
+    padding: 15px;
+    background: #1e293b;
+    border-radius: 12px;
+    margin-bottom: 12px;
+">
+    <h4 style="color: #fbbf24;">🌐 Web Developer</h4>
+    <p style="color: #cbd5e1; font-size: 13px;">
+        Create modern websites and interactive web applications.
+    </p>
+</div>
+
+<div style="
+    padding: 15px;
+    background: #1e293b;
+    border-radius: 12px;
+">
+    <h4 style="color: #f472b6;">📈 Business Analyst</h4>
+    <p style="color: #cbd5e1; font-size: 13px;">
+        Understand business problems and convert data into useful insights.
+    </p>
+</div>
+
+</div>
+    <h3 style="
+        color: #60a5fa;
+        margin-bottom: 20px;
+    ">
+        🚀 Your 90-Day Career Roadmap
+    </h3>
+
+    ${careerRoadmap.map((phase, index) => `
+        <div style="
+            display: flex;
+            gap: 14px;
+            margin-bottom: 20px;
+        ">
+            <div style="
+                min-width: 38px;
+                height: 38px;
+                background: #1e3a5f;
+                color: #60a5fa;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+            ">
+                ${index + 1}
+            </div>
+
+            <div style="flex: 1;">
+                <p style="
+                    color: #60a5fa;
+                    font-size: 12px;
+                    margin-bottom: 5px;
+                ">
+                    ${phase.duration}
+                </p>
+
+                <h4 style="
+                    color: white;
+                    margin-bottom: 10px;
+                ">
+                    ${phase.title}
+                </h4>
+
+                ${phase.tasks.map(task => `
+                    <div style="
+                        color: #cbd5e1;
+                        font-size: 14px;
+                        line-height: 1.8;
+                        margin-bottom: 5px;
+                    ">
+                        ✓ ${task}
+                    </div>
+                `).join("")}
+            </div>
+        </div>
+    `).join("")}
+</div>
+
+    </div>
+`;
+fetch("/performance")
+    .then(response => response.json())
+    .then(data => {
+
+        document.getElementById("accuracyValue").textContent = data.accuracy + "%";
+        document.getElementById("precisionValue").textContent = data.precision + "%";
+        document.getElementById("recallValue").textContent = data.recall + "%";
+        document.getElementById("f1Value").textContent = data.f1_score + "%";
+
+        document.getElementById("performanceStudents").textContent =
+            "Total Students: " + data.total_students;
+
+        const matrix = document.getElementById("confusionMatrix");
+
+        matrix.innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div style="padding:15px; background:#16a34a; border-radius:10px; color:white;">
+                    True Negative<br>${data.confusion_matrix[0][0]}
+                </div>
+
+                <div style="padding:15px; background:#dc2626; border-radius:10px; color:white;">
+                    False Positive<br>${data.confusion_matrix[0][1]}
+                </div>
+
+                <div style="padding:15px; background:#f59e0b; border-radius:10px; color:white;">
+                    False Negative<br>${data.confusion_matrix[1][0]}
+                </div>
+
+                <div style="padding:15px; background:#16a34a; border-radius:10px; color:white;">
+                    True Positive<br>${data.confusion_matrix[1][1]}
+                </div>
+            </div>
+        `;
+    })
+    .catch(error => console.error("Dashboard Error:", error));
+            } catch (error) {
+
+                resultBox.innerHTML = `
+                    <div class="result-card">
+                        ❌ ${error.message}
+                    </div>
+                `;
+
+                console.error(error);
+            }
+        });
+
+        // Start loading features
+        loadFeatures();
+</script>
+
+</body>
+</html>
